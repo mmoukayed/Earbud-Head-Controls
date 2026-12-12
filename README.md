@@ -1,4 +1,3 @@
-# Forma Motion Studio
 
 A full-screen, Flask-served motion studio prototype. A simple headphone-wearing mannequin fills the viewer, with live-style IMU overlays around the edges and a three-axis telemetry strip along the bottom.
 

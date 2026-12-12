@@ -5,6 +5,7 @@ const studio = document.querySelector('#studio');
 const canvas = document.querySelector('#head-canvas');
 const fallback = document.querySelector('#model-fallback');
 
+let mannequin;
 try {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   canvas.style.display = 'block';
@@ -40,7 +41,7 @@ try {
   fillLight.position.set(1, -1.5, 3);
   scene.add(fillLight);
 
-  const mannequin = new THREE.Group();
+  mannequin = new THREE.Group();
   scene.add(mannequin);
 
   const porcelain = new THREE.MeshStandardMaterial({ color: 0xc8cbbf, roughness: 0.78, metalness: 0.015 });
@@ -198,19 +199,45 @@ try {
     observer.disconnect();
     cancelAnimationFrame(frame);
   });
+
 } catch (error) {
   console.warn('3D view unavailable; showing the static mannequin illustration.', error);
   canvas.style.display = 'none';
   fallback.style.display = 'block';
 }
 
+  const AXIS_INVERT = {
+    yaw: -1,
+    pitch: 1,
+    roll: 1
+  };
+function updateHeadRotation(data) {
+  if (!mannequin) return;
+  const DEG_TO_RAD = Math.PI / 180;
+
+  mannequin.rotation.order = 'YXZ';
+
+  // mannequin.rotation.set(
+  //     -(data.pitch * DEG_TO_RAD).toFixed(2),
+  //     -(data.yaw * DEG_TO_RAD).toFixed(2),
+  //     0 /*data.roll * DEG_TO_RAD*/,
+  //     'YXZ'
+  // );
+  mannequin.rotation.set(
+      -(Math.round(data.pitch) * DEG_TO_RAD),
+      -(Math.round(data.yaw) * DEG_TO_RAD),
+      0 /*data.roll * DEG_TO_RAD*/,
+      'YXZ'
+  );
+}
 const connectButton = document.querySelector('#connect-button');
 const connectLabel = document.querySelector('#connect-label');
 const connectionBadge = document.querySelector('#connection-badge');
 const toast = document.querySelector('#toast');
-let connected = true;
+let connected = false;
 let sessionRunning = false;
 let toastTimer;
+var UUID = "";
 
 document.querySelector('#current-date').textContent = new Intl.DateTimeFormat('en-US', {
   weekday: 'short', month: 'short', day: '2-digit', year: 'numeric',
@@ -222,16 +249,76 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
 }
-
+var socket = new WebSocket("ws://localhost:81");
 connectButton.addEventListener('click', () => {
-  connected = !connected;
-  connectionBadge.classList.toggle('disconnected', !connected);
-  connectionBadge.querySelector('span').textContent = connected ? 'CONNECTED' : 'DISCONNECTED';
-  connectLabel.textContent = connected ? 'Disconnect device' : 'Connect device';
-  document.querySelector('#live-label').textContent = connected ? 'TRACKING LIVE' : 'DEVICE OFFLINE';
-  document.querySelector('#stream-status').innerHTML = connected ? 'STREAMING <i class="footer-dot"></i>' : 'PAUSED';
-  studio.classList.toggle('offline', !connected);
-  showToast(connected ? 'Forma Buds connected · IMU stream ready' : 'Device disconnected');
+  if(!connected) {
+    fetch("http://" + location.host + "/connect/0c:8d:ca:25:be:43")
+    .then(response => {
+      console.log(response.status);
+      if(response.status == 200) {
+        connected = true;
+        response.json().then(data => {
+          console.log(data);
+          UUID = data.api_id;
+          connectionBadge.classList.toggle('disconnected', !connected);
+          connectionBadge.querySelector('span').textContent = connected ? 'CONNECTED' : 'DISCONNECTED';
+          connectLabel.textContent = connected ? 'Disconnect device' : 'Connect device';
+          document.querySelector('#live-label').textContent = connected ? 'TRACKING LIVE' : 'DEVICE OFFLINE';
+          document.querySelector('#stream-status').innerHTML = connected ? 'STREAMING <i class="footer-dot"></i>' : 'PAUSED';
+          studio.classList.toggle('offline', !connected);
+          showToast(connected ? 'Galaxy Buds2 connected · IMU stream ready' : 'Device disconnected');
+          socket = new WebSocket("ws://localhost:81");
+          // Connection opened
+          socket.addEventListener("open", (event) => {
+            socket.send("auth - " + UUID);
+          });
+
+          // Listen for messages
+          socket.addEventListener("message", (event) => {
+          var data = JSON.parse(event.data);
+          const pitch = data.pitch;
+            const roll = data.roll;
+            const yaw = data.yaw;
+            document.querySelector('#pitch-value').innerHTML = `${pitch < 0 ? '−' : '+'}${Math.abs(pitch).toFixed(1)}<span>°</span>`;
+            document.querySelector('#roll-value').innerHTML = `${roll < 0 ? '−' : '+'}${Math.abs(roll).toFixed(1)}<span>°</span>`;
+            document.querySelector('#yaw-value').innerHTML = `${yaw < 0 ? '−' : '+'}${Math.abs(yaw).toFixed(1)}<span>°</span>`;
+            document.querySelector('#temperature').textContent = (31.4 + (Math.random() - 0.5) * 0.2).toFixed(1);
+            updateHeadRotation(data);
+          });
+        })
+      }
+      else {
+        connected = false;
+      }
+
+    })
+    .catch(err => console.error("Error:", err));
+  }
+  else {
+    socket.close();
+    fetch("http://" + location.host + "/disconnect/" + UUID)
+    .then(response => {
+      console.log(response.status);
+      if(response.status == 200) {
+        connected = false;
+        connectionBadge.classList.toggle('disconnected', !connected);
+    connectionBadge.querySelector('span').textContent = connected ? 'CONNECTED' : 'DISCONNECTED';
+    connectLabel.textContent = connected ? 'Disconnect device' : 'Connect device';
+    document.querySelector('#live-label').textContent = connected ? 'TRACKING LIVE' : 'DEVICE OFFLINE';
+    document.querySelector('#stream-status').innerHTML = connected ? 'STREAMING <i class="footer-dot"></i>' : 'PAUSED';
+    studio.classList.toggle('offline', !connected);
+    showToast(connected ? 'Galaxy Buds2 connected · IMU stream ready' : 'Device disconnected');
+      }
+      else {
+        connected = true;
+      }
+      response.json().then(data => {
+        console.log(data);
+      })
+
+    })
+    .catch(err => console.error("Error:", err));
+  }
 });
 
 document.querySelector('#start-session').addEventListener('click', (event) => {
@@ -242,15 +329,3 @@ document.querySelector('#start-session').addEventListener('click', (event) => {
   button.classList.toggle('session-active', sessionRunning);
   showToast(sessionRunning ? 'Session started · tracking head movement' : 'Session saved · 00:01:24');
 });
-
-// Placeholder readings drift gently so the overlay feels live until IMU data is wired in.
-setInterval(() => {
-  if (!connected) return;
-  const pitch = -2.4 + (Math.random() - 0.5) * 0.6;
-  const roll = 1.8 + (Math.random() - 0.5) * 0.5;
-  const yaw = 12.6 + (Math.random() - 0.5) * 1.4;
-  document.querySelector('#pitch-value').innerHTML = `${pitch < 0 ? '−' : '+'}${Math.abs(pitch).toFixed(1)}<span>°</span>`;
-  document.querySelector('#roll-value').innerHTML = `${roll < 0 ? '−' : '+'}${Math.abs(roll).toFixed(1)}<span>°</span>`;
-  document.querySelector('#yaw-value').innerHTML = `${yaw < 0 ? '−' : '+'}${Math.abs(yaw).toFixed(1)}<span>°</span>`;
-  document.querySelector('#temperature').textContent = (31.4 + (Math.random() - 0.5) * 0.2).toFixed(1);
-}, 1700);
