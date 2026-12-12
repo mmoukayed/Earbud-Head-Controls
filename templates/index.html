@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111820" />
+    <title>Forma — Head Motion Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  </head>
+  <body>
+    <main class="studio" id="studio">
+      <div class="scene-backdrop"></div>
+      <div class="scene-vignette"></div>
+      <div class="scene-grid"></div>
+      <canvas id="head-canvas" aria-label="Interactive head mannequin wearing motion-tracking headphones"></canvas>
+      <div class="model-fallback" id="model-fallback" aria-hidden="true">
+        <svg viewBox="0 0 280 360" role="presentation">
+          <defs>
+            <linearGradient id="mannequin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8e7dc"/><stop offset=".55" stop-color="#bbbdb2"/><stop offset="1" stop-color="#858a83"/></linearGradient>
+            <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#293847"/><stop offset="1" stop-color="#111820"/></linearGradient>
+          </defs>
+          <ellipse cx="140" cy="334" rx="72" ry="11" fill="#030504" opacity=".4"/>
+          <path d="M108 265h64l11 57h-86z" fill="#777d75"/>
+          <ellipse cx="140" cy="321" rx="53" ry="10" fill="#293847"/>
+          <path d="M62 149C53 67 88 27 140 27s87 40 78 122l-8 75c-5 45-34 71-70 71s-65-26-70-71z" fill="url(#mannequin)"/>
+          <path d="M52 147C51 53 88 13 140 13s89 40 88 134" fill="none" stroke="#252f38" stroke-width="17" stroke-linecap="round"/>
+          <path d="M53 146C53 57 89 18 140 18s87 39 87 128" fill="none" stroke="#78c7ff" stroke-width="2" opacity=".9"/>
+          <rect x="35" y="121" width="31" height="67" rx="14" fill="url(#cup)"/>
+          <rect x="214" y="121" width="31" height="67" rx="14" fill="url(#cup)"/>
+          <rect x="41" y="128" width="17" height="53" rx="8" fill="#566b7d"/>
+          <rect x="222" y="128" width="17" height="53" rx="8" fill="#566b7d"/>
+          <circle cx="50" cy="153" r="4" fill="#78c7ff"/><circle cx="230" cy="153" r="4" fill="#78c7ff"/>
+          <path d="M140 111v47l-10 10" fill="none" stroke="#9da197" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+        </svg>
+      </div>
+
+      <header class="top-hud">
+        <a class="brand" href="#"><span class="brand-mark"><i></i><i></i><i></i></span><span>forma<span class="brand-period">.</span></span></a>
+        <span class="header-divider"></span>
+        <div class="workspace-label"><span class="workspace-cube">M</span><span><strong>Motion Lab</strong><small>HEAD CONTROL / 01</small></span></div>
+        <div class="top-center-status"><span class="status-pulse"></span><span id="live-label">TRACKING LIVE</span><i></i><span>100 HZ</span></div>
+        <div class="top-actions">
+          <time id="current-date">TODAY</time>
+          <button class="icon-button" aria-label="More options">···</button>
+          <button class="avatar" aria-label="Account menu">MK</button>
+        </div>
+      </header>
+
+      <div class="screen-title"><span class="eyebrow-line"></span><span>HEAD MOVEMENT VIEWER</span><i>·</i><span class="screen-title-muted">FORMA BUDS / IMU 01</span></div>
+
+      <section class="side-stack left-stack" aria-label="Orientation and signal stats">
+        <article class="glass-panel orientation-panel">
+          <div class="card-topline"><span class="panel-kicker">ORIENTATION</span><span class="live-mini"><i></i>LIVE</span></div>
+          <div class="orientation-readings">
+            <div class="reading-row"><span class="reading-axis axis-pitch">P</span><span class="reading-name">Pitch</span><strong id="pitch-value">−2.4<span>°</span></strong><span class="reading-direction">↘</span></div>
+            <div class="reading-row"><span class="reading-axis axis-roll">R</span><span class="reading-name">Roll</span><strong id="roll-value">+1.8<span>°</span></strong><span class="reading-direction">→</span></div>
+            <div class="reading-row"><span class="reading-axis axis-yaw">Y</span><span class="reading-name">Yaw</span><strong id="yaw-value">+12.6<span>°</span></strong><span class="reading-direction">↗</span></div>
+          </div>
+          <div class="mini-horizon"><span class="horizon-cross">+</span><span class="horizon-level"></span><span class="horizon-dot"></span><small>NEUTRAL</small></div>
+          <div class="panel-caption"><span><i class="footer-dot"></i>6-AXIS IMU</span><span>DEG</span></div>
+        </article>
+
+        <article class="glass-panel signal-panel">
+          <div class="card-topline"><span class="panel-kicker">SIGNAL QUALITY</span><span class="signal-number">98<span>%</span></span></div>
+          <div class="signal-word"><span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span>Excellent</div>
+          <svg class="small-signal-chart" viewBox="0 0 220 46" preserveAspectRatio="none" aria-label="Recent signal quality"><path class="signal-grid" d="M0 12H220M0 32H220"/><path class="signal-stroke" d="M0 25C12 21 17 27 28 22S44 25 54 18 69 24 81 19 99 23 109 16 124 20 137 15 153 22 165 14 179 18 191 12 209 17 220 10"/><circle cx="220" cy="10" r="3"/></svg>
+          <div class="panel-caption"><span>RSSI <b>−42 dBm</b></span><span>STABLE</span></div>
+        </article>
+      </section>
+
+      <section class="side-stack right-stack" aria-label="Device and performance stats">
+        <article class="glass-panel device-panel">
+          <div class="card-topline"><span class="panel-kicker">DEVICE</span><span class="device-indicator" id="connection-badge"><i></i><span>CONNECTED</span></span></div>
+          <div class="device-main"><div class="device-glyph"><span></span><i></i><b></b></div><div><h2>Forma Buds</h2><p>IMU v2.4.1 <span>·</span> Bluetooth LE</p></div></div>
+          <div class="device-stats"><div><span>BATTERY</span><strong><span id="battery-stat">82</span><small>%</small></strong><div class="battery-track"><i></i></div></div><div><span>TEMP</span><strong><span id="temperature">31.4</span><small>°C</small></strong><small class="temp-note">NOMINAL</small></div></div>
+          <button class="device-action" id="connect-button"><span class="connect-symbol">⌁</span><span id="connect-label">Disconnect device</span><b>↗</b></button>
+        </article>
+
+        <article class="glass-panel performance-panel">
+          <div class="card-topline"><span class="panel-kicker">PERFORMANCE</span><span class="health-good"><i></i>GOOD</span></div>
+          <div class="performance-reading"><div><span>Sample rate</span><strong>100 <small>Hz</small></strong></div><div><span>Latency</span><strong>8.2 <small>ms</small></strong></div></div>
+          <div class="performance-spark"><svg viewBox="0 0 220 38" preserveAspectRatio="none" aria-label="Recent device performance"><path class="spark-grid" d="M0 8H220M0 20H220M0 32H220"/><path class="spark-line spark-one" d="M0 25C17 25 17 19 32 21S47 29 61 18 81 22 94 13 111 21 126 11 144 18 158 12 175 19 188 7 204 12 220 6"/><path class="spark-line spark-two" d="M0 33C18 32 22 29 37 31S53 28 69 29 87 24 104 28 119 26 137 23 153 27 169 20 187 24 203 17 213 20 220 15"/></svg></div>
+          <div class="panel-caption"><span>STREAM STATUS</span><span id="stream-status">STREAMING <i class="footer-dot"></i></span></div>
+        </article>
+      </section>
+
+      <div class="model-callout callout-left"><span>LEFT SENSOR</span><i></i><b>01</b></div>
+      <div class="model-callout callout-right"><b>02</b><i></i><span>RIGHT SENSOR</span></div>
+
+      <div class="model-controls" aria-label="Head model controls">
+        <button id="view-front" class="view-button selected">Front</button>
+        <button id="view-side" class="view-button">Side</button>
+        <span class="control-divider"></span>
+        <button id="zoom-out" class="round-control" title="Zoom out">−</button>
+        <button id="zoom-in" class="round-control" title="Zoom in">+</button>
+        <button id="reset-view" class="round-control" title="Reset view">↺</button>
+      </div>
+      <div class="drag-hint"><span>↔</span> DRAG TO ROTATE</div>
+
+      <footer class="bottom-hud">
+        <div class="telemetry-head"><div><span class="panel-kicker">MOTION TELEMETRY</span><span class="telemetry-subtitle">Live sensor output</span></div><div class="telemetry-legend"><span><i class="legend-x"></i>X AXIS</span><span><i class="legend-y"></i>Y AXIS</span><span><i class="legend-z"></i>Z AXIS</span></div><button class="period-select">LAST 30 SEC <span>⌄</span></button></div>
+        <div class="telemetry-body"><div class="chart-axis-labels"><span>+1.0</span><span>0.0</span><span>−1.0</span></div><svg class="telemetry-chart" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-label="Live three-axis motion telemetry"><path class="telemetry-grid" d="M0 10H1000M0 40H1000M0 70H1000"/><path class="telemetry-line telemetry-x" d="M0 37C22 35 30 39 50 36S74 31 96 36 120 42 143 34 165 37 188 32 209 38 231 36 256 28 278 34 301 42 326 33 349 38 371 35 394 29 419 34 442 41 465 32 486 37 511 34 535 26 557 34 579 40 604 32 628 37 650 34 674 29 699 35 720 40 745 31 767 36 790 32 814 25 836 33 858 40 881 32 904 37 929 31 952 27 976 35 1000 31"/><path class="telemetry-line telemetry-y" d="M0 49C19 47 35 52 54 47S78 43 97 48 117 52 141 46 163 51 184 47 210 43 231 48 255 53 278 46 300 50 322 45 347 41 369 47 390 53 415 46 437 50 459 45 485 42 507 47 530 53 551 45 575 49 597 44 620 41 642 47 665 51 689 43 713 48 735 44 759 39 782 46 804 51 828 43 850 48 873 44 897 39 920 46 943 50 966 42 985 46 1000 43"/><path class="telemetry-line telemetry-z" d="M0 27C21 30 33 24 54 28S75 35 98 27 120 24 141 29 164 34 186 26 207 23 230 28 252 35 276 27 299 23 320 29 344 35 367 26 388 24 411 29 434 36 456 27 480 23 502 29 526 35 549 25 572 23 594 29 616 34 641 25 663 22 686 28 708 35 733 26 754 23 778 29 802 35 825 25 847 22 870 28 894 34 917 25 940 22 963 28 985 34 1000 26"/></svg><div class="chart-times"><span>−30 SEC</span><span>−20 SEC</span><span>−10 SEC</span><span>NOW</span></div><div class="bottom-metrics"><div><span>HEAD VELOCITY</span><strong>0.04 <small>rad/s</small></strong></div><div><span>ACTIVE SENSORS</span><strong>6 <small>/ 6</small></strong></div><div><span>FRAME</span><strong>00842</strong></div><button class="session-button" id="start-session"><span class="play-icon">▶</span><span id="session-label">Start session</span></button></div></div>
+      </footer>
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+  </body>
+</html>
