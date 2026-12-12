@@ -264,7 +264,7 @@ connectButton.addEventListener('click', () => {
           connectionBadge.querySelector('span').textContent = connected ? 'CONNECTED' : 'DISCONNECTED';
           connectLabel.textContent = connected ? 'Disconnect device' : 'Connect device';
           document.querySelector('#live-label').textContent = connected ? 'TRACKING LIVE' : 'DEVICE OFFLINE';
-          document.querySelector('#stream-status').innerHTML = connected ? 'STREAMING <i class="footer-dot"></i>' : 'PAUSED';
+          // document.querySelector('#stream-status').innerHTML = connected ? 'STREAMING <i class="footer-dot"></i>' : 'PAUSED';
           studio.classList.toggle('offline', !connected);
           showToast(connected ? 'Galaxy Buds2 connected · IMU stream ready' : 'Device disconnected');
           socket = new WebSocket("ws://localhost:81");
@@ -282,7 +282,7 @@ connectButton.addEventListener('click', () => {
             document.querySelector('#pitch-value').innerHTML = `${pitch < 0 ? '−' : '+'}${Math.abs(pitch).toFixed(1)}<span>°</span>`;
             document.querySelector('#roll-value').innerHTML = `${roll < 0 ? '−' : '+'}${Math.abs(roll).toFixed(1)}<span>°</span>`;
             document.querySelector('#yaw-value').innerHTML = `${yaw < 0 ? '−' : '+'}${Math.abs(yaw).toFixed(1)}<span>°</span>`;
-            document.querySelector('#temperature').textContent = (31.4 + (Math.random() - 0.5) * 0.2).toFixed(1);
+            // document.querySelector('#temperature').textContent = (31.4 + (Math.random() - 0.5) * 0.2).toFixed(1);
             updateHeadRotation(data);
           });
         })
